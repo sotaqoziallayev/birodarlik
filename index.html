@@ -399,6 +399,7 @@ a,button,label{-webkit-tap-highlight-color:transparent}
           <label><input type="radio" name="rooms" value="2 xonali"><span>2 xonali</span></label>
           <label><input type="radio" name="rooms" value="3 xonali"><span>3 xonali</span></label>
         </div>
+        <div class="err" id="e-rooms">Xonalar sonini tanlang</div>
 
         <label class="f">Qancha boshlang'ich to'lov qila olasiz?</label>
         <div class="chips">
@@ -408,6 +409,7 @@ a,button,label{-webkit-tap-highlight-color:transparent}
           <label><input type="radio" name="payment" value="To'liq to'lov"><span>To'liq to'lov</span></label>
           <label><input type="radio" name="payment" value="Hozircha 120 mln yo'q"><span>Hozircha 120 mln yo'q</span></label>
         </div>
+        <div class="err" id="e-payment">Boshlang'ich to'lov variantini tanlang</div>
 
         <button class="btn btn-gold" id="submit" type="submit">Ro'yxatdan o'tish</button>
         <p class="privacy">Raqamingiz faqat menejer qo'ng'irog'i uchun ishlatiladi.</p>
@@ -530,9 +532,11 @@ form.addEventListener('submit', async e=>{
   e.preventDefault();
   const name = form.name.value.trim();
   const digits = phone.value.replace(/\D/g,'');
-  document.getElementById('e-name').style.display = name ? 'none':'block';
-  document.getElementById('e-phone').style.display = digits.length===9 ? 'none':'block';
-  if(!name || digits.length!==9) return;
+  const rooms = form.rooms.value, payment = form.payment.value;
+  const checks = [['e-name',!!name],['e-phone',digits.length===9],['e-rooms',!!rooms],['e-payment',!!payment]];
+  checks.forEach(([id,ok])=>document.getElementById(id).style.display = ok ? 'none':'block');
+  const bad = checks.find(c=>!c[1]);
+  if(bad){ document.getElementById(bad[0]).scrollIntoView({behavior:'smooth',block:'center'}); return; }
   btn.disabled = true; btn.textContent = 'Yuborilmoqda...';
   const data = new URLSearchParams({
     name, phone: '+998' + digits,
@@ -541,14 +545,14 @@ form.addEventListener('submit', async e=>{
     utm_content: utm('utm_content'), page: location.href
   });
   try{
-    if(CONFIG.SHEETS_URL) await Promise.race([fetch(CONFIG.SHEETS_URL,{method:'POST',mode:'no-cors',body:data,keepalive:true}), new Promise(r=>setTimeout(r,6000))]);
+    if(CONFIG.SHEETS_URL){ const sent = navigator.sendBeacon && navigator.sendBeacon(CONFIG.SHEETS_URL, data); if(!sent) fetch(CONFIG.SHEETS_URL,{method:'POST',mode:'no-cors',body:data,keepalive:true}).catch(()=>{}); }
     else console.warn('SHEETS_URL bo\'sh: lid jadvalga yozilmadi', Object.fromEntries(data));
   }catch(err){ console.error(err); }
   if (window.fbq) fbq('track','Lead');
   form.style.display='none'; document.getElementById('thanks').style.display='block';
   document.getElementById('forma').scrollIntoView({behavior:'smooth',block:'center'});
   document.getElementById('tg-go').href = CONFIG.REDIRECT_URL;
-  setTimeout(()=>{ location.href = CONFIG.REDIRECT_URL; }, 1500);
+  location.href = CONFIG.REDIRECT_URL;
 });
 </script>
 </body>
